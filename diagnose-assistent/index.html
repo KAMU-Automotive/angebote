@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAMU Diagnose-Assistent</title>
+<meta name="claude:search" content="Diagnose-Assistent für die Kfz-Werkstatt: Fahrzeugdaten, Fehlercodes und Screenshots vom Diagnosetester eingeben und eine technische Analyse bekommen. Sie sagt, was die Fehler bedeuten, welche Live-Daten man auslesen soll, nennt mögliche Ursachen und einen Prüfplan und schreibt einen Kundentext. Ein schlichtes Werkstatt-Formular mit großen Tasten fürs Tablet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchternes Werkstatt-Werkzeug, schnell bedienbar mit dem Finger am Tablet
+   IDEA: ein Werkstatt-Auftragsblatt – oben die Eingabe, darunter der Befund wie ein Prüfprotokoll
+   PICTURE: das Formular selbst, danach der Befund als groß gesetztes Protokoll
+   COLOUR and TYPE: Stein, Schwarz, Ziegelrot als Akzent, weiße Felder; Schibsted Grotesk
+   LAYOUT: eine ruhige Spalte bis 860px, große Touch-Flächen, Ergebnis-Karten untereinander */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5d5750,#a8a097);--line:light-dark(#cfcac2,#3a3530);--acc:#c8371e;--acc2:light-dark(#9e2914,#e8664f);--soft:light-dark(#f4f2ee,#1c1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 60px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+header small{color:var(--mute);font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(14px,2.4vw,24px);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.field{margin-top:14px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;font-size:16px;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-height:56px;flex:1 1 240px}
+button:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:22px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.thumb{position:relative;width:110px;height:80px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:2px;right:2px;min-height:30px;width:30px;padding:0;border-radius:15px;font-size:15px;background:rgba(0,0,0,.65);color:#fff;border:0}
+.file{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600}
+.file input{display:none}
+.ans{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:clamp(14px,2.4vw,26px);margin-bottom:16px}
+.ans.q{border-left-color:var(--ink);background:var(--soft)}
+.ans h2{font-size:22px;line-height:1.15;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.ans h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.ans h3{font-size:18px;margin:16px 0 6px}
+.ans ul,.ans ol{padding-left:1.3em;margin:6px 0}.ans li{margin:3px 0}
+.ans p{margin:6px 0}
+.ans code{background:var(--soft);padding:1px 5px;border-radius:4px}
+.kt{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;white-space:pre-wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.status{color:var(--mute);font-size:15px;margin:8px 0}
+.err{color:var(--acc2);font-weight:600}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hist button{width:100%;text-align:left;margin-top:6px;font-weight:400}
+.hide{display:none!important}
+.note{font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.45}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Diagnose-Assistent</h1><small>KAMU KFZ Werkstatt · Fehler verstehen, Live-Daten gezielt lesen</small></header>
+
+<form id="f" class="panel" autocomplete="off">
+  <div class="grid">
+    <div><label for="marke">Marke</label><input id="marke" placeholder="z. B. BMW"></div>
+    <div><label for="modell">Modell</label><input id="modell" placeholder="z. B. 335i E92"></div>
+    <div><label for="bj">Baujahr / EZ</label><input id="bj" inputmode="numeric" placeholder="2008"></div>
+    <div><label for="motor">Motor (Code / kW)</label><input id="motor" placeholder="z. B. N54, 225 kW"></div>
+    <div><label for="km">Kilometerstand</label><input id="km" inputmode="numeric" placeholder="282.500"></div>
+    <div><label for="vin">FIN (optional)</label><input id="vin" placeholder="WBA…"></div>
+  </div>
+
+  <div class="field">
+    <label for="codes">Fehlercodes / Launch-Report</label>
+    <textarea id="codes" placeholder="Codes mit Text und Status eintragen – oder den ganzen Launch-Report einfügen.&#10;z. B. 30FF DME: Abgasturbolader, Ladedruck zu niedrig (sporadisch)"></textarea>
+    <p class="hint">Tipp: Report-Link am Tester im Browser öffnen, Steuergeräte aufklappen, alles markieren → kopieren → hier einfügen. Oder unten Screenshots hochladen.</p>
+  </div>
+
+  <div class="field">
+    <label>Screenshots / Fotos vom Tester</label>
+    <div class="row">
+      <label class="file" for="img">+ Bilder wählen<input id="img" type="file" accept="image/*" multiple></label>
+      <span class="hint" id="imgHint" style="margin:0">Fahrzeugdaten, Fehlerliste, Freeze-Frame, Live-Daten</span>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="field">
+    <label for="sym">Symptome</label>
+    <textarea id="sym" style="min-height:80px" placeholder="Was merkt der Kunde? Wann – kalt/warm, Leerlauf/Last, ständig/sporadisch? Leuchte an?"></textarea>
+  </div>
+  <div class="field">
+    <label for="done">Schon geprüft / getauscht</label>
+    <textarea id="done" style="min-height:70px" placeholder="z. B. Batterie neu, Zündkerzen getauscht, Fehler schon mal gelöscht …"></textarea>
+  </div>
+
+  <div class="field">
+    <label>Kundentext</label>
+    <div class="chips" role="group" aria-label="Kundentext">
+      <button type="button" class="chip" data-k="whatsapp" aria-pressed="true">WhatsApp</button>
+      <button type="button" class="chip" data-k="email" aria-pressed="false">E-Mail</button>
+      <button type="button" class="chip" data-k="none" aria-pressed="false">Keinen</button>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:20px">
+    <button class="main" id="go" type="submit">Analysieren</button>
+    <button type="button" id="reset">Neuer Fall</button>
+  </div>
+  <p class="status" id="st"></p>
+</form>
+
+<section id="out"></section>
+
+<form id="ff" class="panel hide" autocomplete="off">
+  <label for="fq">Nachfrage oder gemessene Live-Daten</label>
+  <textarea id="fq" style="min-height:90px" placeholder="z. B. Ladedruck Soll 0,8 bar / Ist 0,35 bar bei Volllast 3000/min, Wastegate-Tastverhältnis 85 %"></textarea>
+  <div class="row" style="margin-top:12px"><button class="main" id="go2" type="submit">Weiter analysieren</button></div>
+  <p class="status" id="st2"></p>
+</form>
+
+<details class="panel hist" id="histBox"><summary>Letzte Fälle (nur auf diesem Gerät)</summary><div id="hist"></div></details>
+
+<p class="note">Die Analyse ist eine Hilfe zur Fehlersuche, keine Herstellerfreigabe. Sollwerte, Drehmomente und Prüfwerte immer mit Herstellerdaten / Autodata abgleichen.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let kanal='whatsapp', images=[], msgs=[], caseId=null, busy=false, sample=null;
+
+const SYS=`Du bist ein erfahrener Kfz-Diagnosetechniker und unterstützt die KAMU KFZ Werkstatt in Wien (Österreich). Die Werkstatt arbeitet mit einem Launch X431 Diagnosetester. Hauptmarken: Mercedes-Benz, BMW, VAG, Ford, Toyota – aber alle Marken kommen vor.
+Antworte immer auf Deutsch, per Du an den Mechaniker, kurz und klar strukturiert mit Bullet-Points. Kein Gelaber, keine Floskeln.
+
+REGELN
+- Nutze ausschließlich die Angaben zu DIESEM Fahrzeug. Keine Annahmen aus anderen Fällen.
+- Wenn du bei etwas unsicher bist (Code nicht eindeutig, Motor unklar, Bild unleserlich), schreib das klar dazu: "Unsicher: …".
+- Erfinde keine Sollwerte, Drehmomente oder Prüfwerte. Wenn ein Wert nötig ist: "Sollwert aus Herstellerdaten/Autodata prüfen". Allgemein bekannte Richtgrößen nur als "Richtwert" gekennzeichnet.
+- Generische OBD-Codes vs. herstellerspezifische Codes (BMW-Hex, VAG, Mercedes …) unterscheiden.
+- Bei mehreren Fehlern: gemeinsame Ursache suchen (Spannungsversorgung, Masse, CAN, Unterdruck) und Folgefehler kennzeichnen. Aktiv/aktuell vs. sporadisch/History beachten.
+- Bekannte Schwachstellen der Marke/des Motors nur als "Erfahrungswert" nennen, nie als sichere Diagnose.
+- Live-Daten: konkrete Messwertblöcke/Parameter so benennen, wie sie im Launch typischerweise heißen (deutsche Bezeichnung), jeweils mit Bedingung (Leerlauf, warm, Volllast-Beschleunigung, Zündung an …) und was ein auffälliges Ergebnis bedeutet. Wenn sinnvoll, Stellglieddiagnose und Sonderfunktionen des Launch nennen.
+- Sicherheitshinweise wo relevant (Hochvolt, Airbag, Bremsen, Kraftstoff unter Druck). Nach Tausch nötige Anlernvorgänge/Initialisierungen/Codierungen nennen.
+- Hinweis bei Diagnose mit schwacher Bordspannung: Ladegerät anschließen.
+
+AUSGABEFORMAT (genau diese Überschriften, Markdown, keine Tabellen):
+## Fahrzeug & Befund
+(2–3 Zeilen: Fahrzeug, wichtigste Fehler, erste Einschätzung)
+## Was die Fehler bedeuten
+(je Code: Code – Bedeutung in einfachen Worten – aktiv/sporadisch – eigenständig oder Folgefehler)
+## Diese Live-Daten auslesen
+(Parameter – Bedingung – worauf achten)
+## Mögliche Ursachen
+(gereiht: hoch / mittel / gering, je ein Satz Begründung)
+## Prüfplan
+(nummeriert, von schnell/günstig zu aufwendig, jeweils: was tun → was das Ergebnis bedeutet)
+## Hinweise
+(Sicherheit, Anlernen/Initialisieren nach Reparatur, Unsicherheiten)
+## Rückfragen
+(nur wenn für die Diagnose wichtige Angaben fehlen, sonst weglassen)
+KUNDENTEXT_PLATZHALTER
+
+Bei einer Nachfrage mit neuen Messwerten: bewerte die Werte, grenze die Ursache weiter ein und sag den nächsten Prüfschritt. Dabei nur die Abschnitte bringen, die sich ändern.`;
+
+function kundenRegel(){
+  if(kanal==='none') return 'Keinen Kundentext schreiben.';
+  const k=kanal==='email'?'E-Mail (etwas ausführlicher, mit Betreff-Zeile)':'WhatsApp-Nachricht (kurz, 4–8 Zeilen)';
+  return `## Kundentext
+Schreibe zum Schluss einen Kundentext als ${k}. Anrede "Sie". Technik in Alltagssprache: was ist los, warum ist es wichtig, was passiert, wenn man nichts macht, was als Nächstes geplant ist. Natürlich und menschlich, wie von einem echten Werkstattchef geschrieben – keine KI-Floskeln, kein Werbesprech, nicht übertrieben förmlich. Keine Preise erfinden. Wenn die Ursache noch nicht sicher ist, ehrlich sagen, dass noch weiter geprüft wird, und um Freigabe für die weitere Fehlersuche bitten. Signatur:
+KAMU KFZ Werkstatt
+Sofie-Lazarsfeld-Straße 7a, 1200 Wien
+Tel. +43 660 9404646`;
+}
+
+function md(t){
+  const L=esc(t).split('\n');let h='',list=null,inKt=false,kt=[];
+  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const close=()=>{if(list){h+=`</${list}>`;list=null}};
+  for(const raw of L){
+    const l=raw.trimEnd();
+    if(/^##\s+Kundentext/i.test(l)){close();inKt=true;h+='<h2>Kundentext</h2>';continue}
+    if(inKt){if(/^##\s/.test(l)){h+=`<div class="kt">${kt.join('\n').trim()}</div>`;inKt=false;kt=[]}else{kt.push(l);continue}}
+    let m;
+    if(m=l.match(/^#{2}\s+(.*)/)){close();h+=`<h2>${inl(m[1])}</h2>`}
+    else if(m=l.match(/^#{3,}\s+(.*)/)){close();h+=`<h3>${inl(m[1])}</h3>`}
+    else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(list!=='ul'){close();h+='<ul>';list='ul'}h+=`<li>${inl(m[1])}</li>`}
+    else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=='ol'){close();h+='<ol>';list='ol'}h+=`<li>${inl(m[1])}</li>`}
+    else if(!l.trim()){close()}
+    else{close();h+=`<p>${inl(l)}</p>`}
+  }
+  close();if(inKt)h+=`<div class="kt">${kt.join('\n').trim()}</div>`;
+  return h;
+}
+const ktOf=t=>{const m=t.match(/##\s+Kundentext[^\n]*\n([\s\S]*?)(?=\n##\s|$)/i);return m?m[1].trim():''};
+
+function render(streaming){
+  const o=$('out');o.innerHTML='';
+  msgs.forEach((m,i)=>{
+    if(i===0&&m.role==='user')return;
+    const d=document.createElement('div');d.className='ans'+(m.role==='user'?' q':'');
+    if(m.role==='user'){d.innerHTML='<b>Nachfrage:</b> '+esc(m.content).replace(/\n/g,'<br>')}
+    else{
+      d.innerHTML=m.content?md(m.content):'<p class="status pulse">Analysiere …</p>';
+      if(!(streaming&&i===msgs.length-1)&&m.content){
+        const tb=document.createElement('div');tb.className='tools';
+        const b1=document.createElement('button');b1.type='button';b1.textContent='Alles kopieren';b1.onclick=()=>copy(m.content,b1);
+        tb.append(b1);
+        const kt=ktOf(m.content);
+        if(kt){const b2=document.createElement('button');b2.type='button';b2.textContent='Kundentext kopieren';b2.onclick=()=>copy(kt,b2);tb.append(b2)}
+        d.append(tb);
+      }
+    }
+    o.append(d);
+  });
+  $('ff').classList.toggle('hide',!(msgs.length>1&&!streaming));
+}
+async function copy(t,b){const old=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Kopiert ✓'}catch(e){b.textContent='Kopieren nicht möglich'}setTimeout(()=>b.textContent=old,1800)}
+
+function firstMsg(){
+  const v=id=>$(id).value.trim();
+  const fz=[['Marke',v('marke')],['Modell',v('modell')],['Baujahr/EZ',v('bj')],['Motor',v('motor')],['Kilometerstand',v('km')],['FIN',v('vin')]].filter(x=>x[1]).map(x=>`${x[0]}: ${x[1]}`).join('\n');
+  return `FAHRZEUG\n${fz||'(nicht angegeben – bitte aus Bildern/Report lesen)'}\n\nFEHLERCODES / REPORT\n${v('codes')||'(siehe Bilder)'}\n\nSYMPTOME\n${v('sym')||'(keine Angabe)'}\n\nSCHON GEPRÜFT / GETAUSCHT\n${v('done')||'(keine Angabe)'}`+(images.length?`\n\nEs sind ${images.length} Bild(er) vom Diagnosetester angehängt. Lies Fahrzeugdaten, Codes und Werte genau ab; was unleserlich ist, als unleserlich kennzeichnen.`:'');
+}
+
+async function ask(stEl){
+  if(busy)return;
+  if(!sample){stEl.innerHTML='<span class="err">Die Analyse ist hier gerade nicht verfügbar. Seite in Claude öffnen und angemeldet sein.</span>';return}
+  busy=true;$('go').disabled=$('go2').disabled=true;stEl.textContent='';
+  const sys=SYS.replace('KUNDENTEXT_PLATZHALTER',kundenRegel());
+  const conv=msgs.map((m,i)=>({role:m.role,content:i===0?sys+'\n\n---\n\n'+m.content:m.content}));
+  msgs.push({role:'assistant',content:''});render(true);
+  const cur=msgs[msgs.length-1];
+  try{
+    const opts={modelTier:'complex',cache:false,onText:({text})=>{cur.content=text==='Thinking...'?'':text;render(true)}};
+    if(images.length){let lim={};try{lim=await sample.limits()}catch(e){} if(lim.images)opts.images=images.map(x=>x.blob);else stEl.textContent='Hinweis: Bilder können hier nicht mitgeschickt werden – bitte Codes als Text eintragen.'}
+    const r=await sample(conv,opts);
+    cur.content=r.text||cur.content;
+    if(r.truncated)cur.content+='\n\n_(Antwort wurde abgeschnitten – „Weiter analysieren“ mit „bitte fortsetzen“ schicken.)_';
+    save();
+  }catch(e){
+    msgs.pop();
+    const c=e&&e.code;
+    stEl.innerHTML='<span class="err">'+esc(c==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':c==='rate_limited'?'Gerade zu viele Anfragen – bitte kurz warten und nochmal.':'Fehler: '+((e&&e.message)||'unbekannt'))+'</span>';
+    if(msgs.length&&msgs[msgs.length-1].role==='user'&&msgs.length>1){/* Nachfrage zurück ins Feld */$('fq').value=msgs.pop().content}
+    if(msgs.length===1)msgs=[];
+  }finally{busy=false;$('go').disabled=$('go2').disabled=false;render(false)}
+}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!$('codes').value.trim()&&!images.length&&!$('sym').value.trim()){$('st').innerHTML='<span class="err">Bitte Fehlercodes eintragen oder Bilder hochladen.</span>';return}
+  caseId=caseId||String(Date.now());
+  msgs=[{role:'user',content:firstMsg()}];
+  ask($('st')).then(()=>$('out').scrollIntoView({behavior:'smooth'}));
+});
+$('ff').addEventListener('submit',e=>{
+  e.preventDefault();const q=$('fq').value.trim();if(!q||!msgs.length)return;
+  msgs.push({role:'user',content:q});$('fq').value='';ask($('st2'));
+});
+$('reset').onclick=()=>{
+  ['marke','modell','bj','motor','km','vin','codes','sym','done','fq'].forEach(id=>$(id).value='');
+  images=[];drawThumbs();msgs=[];caseId=null;render(false);$('st').textContent='';window.scrollTo(0,0);
+};
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{kanal=b.dataset.k;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+function shrink(file){return new Promise(res=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=1800,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||file)},'image/jpeg',.88)};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u;
+})}
+$('img').addEventListener('change',async e=>{
+  for(const f of e.target.files){if(images.length>=6)break;const b=await shrink(f);images.push({blob:b,url:URL.createObjectURL(b)})}
+  e.target.value='';drawThumbs();
+});
+function drawThumbs(){
+  const t=$('thumbs');t.innerHTML='';
+  images.forEach((x,i)=>{const d=document.createElement('div');d.className='thumb';const im=document.createElement('img');im.src=x.url;im.alt='Bild '+(i+1);const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Bild entfernen');b.onclick=()=>{URL.revokeObjectURL(x.url);images.splice(i,1);drawThumbs()};d.append(im,b);t.append(d)});
+  $('imgHint').textContent=images.length?`${images.length} Bild(er) – max. 6`:'Fahrzeugdaten, Fehlerliste, Freeze-Frame, Live-Daten';
+}
+
+const KEY='kamu-diag-faelle';
+function loadH(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function save(){
+  try{
+    const h=loadH().filter(x=>x.id!==caseId);
+    const title=[$('marke').value,$('modell').value,$('bj').value].map(s=>s.trim()).filter(Boolean).join(' ')||'Fall ohne Fahrzeugangabe';
+    h.unshift({id:caseId,date:new Date().toLocaleString('de-AT'),title,msgs,form:Object.fromEntries(['marke','modell','bj','motor','km','vin','codes','sym','done'].map(id=>[id,$(id).value]))});
+    localStorage.setItem(KEY,JSON.stringify(h.slice(0,20)));drawH();
+  }catch(e){}
+}
+function drawH(){
+  const h=loadH(),box=$('hist');box.innerHTML='';
+  if(!h.length){box.innerHTML='<p class="hint">Noch keine Fälle gespeichert.</p>';return}
+  h.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.date+' – '+x.title;b.onclick=()=>{
+    caseId=x.id;msgs=x.msgs||[];Object.entries(x.form||{}).forEach(([k,v])=>{if($(k))$(k).value=v});images=[];drawThumbs();render(false);$('out').scrollIntoView({behavior:'smooth'})};box.append(b)});
+}
+drawH();
+(window.claude?claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)$('st').innerHTML='<span class="err">Analyse hier nicht verfügbar – Seite direkt in Claude öffnen.</span>'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
