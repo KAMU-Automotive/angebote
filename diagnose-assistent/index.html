@@ -135,7 +135,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let kanal='whatsapp', images=[], msgs=[], caseId=null, busy=false, sample=null;
 
-const SYS=`Du bist ein erfahrener Kfz-Diagnosetechniker und unterstützt die KAMU KFZ Werkstatt in Wien (Österreich). Die Werkstatt arbeitet mit einem Launch X431 Diagnosetester. Hauptmarken: Mercedes-Benz, BMW, VAG, Ford, Toyota – aber alle Marken kommen vor.
+const SYS=`Du bist ein erfahrener Kfz-Diagnosetechniker und unterstützt die KAMU KFZ Werkstatt in 1110 Wien (Österreich). Die Werkstatt arbeitet mit einem Launch X431 Diagnosetester. Hauptmarken: Mercedes-Benz, BMW, VAG, Ford, Toyota – aber alle Marken kommen vor.
 Antworte immer auf Deutsch, per Du an den Mechaniker, kurz und klar strukturiert mit Bullet-Points. Kein Gelaber, keine Floskeln.
 
 REGELN
@@ -174,7 +174,7 @@ function kundenRegel(){
   return `## Kundentext
 Schreibe zum Schluss einen Kundentext als ${k}. Anrede "Sie". Technik in Alltagssprache: was ist los, warum ist es wichtig, was passiert, wenn man nichts macht, was als Nächstes geplant ist. Natürlich und menschlich, wie von einem echten Werkstattchef geschrieben – keine KI-Floskeln, kein Werbesprech, nicht übertrieben förmlich. Keine Preise erfinden. Wenn die Ursache noch nicht sicher ist, ehrlich sagen, dass noch weiter geprüft wird, und um Freigabe für die weitere Fehlersuche bitten. Signatur:
 KAMU KFZ Werkstatt
-Sofie-Lazarsfeld-Straße 7a, 1200 Wien
+Sofie-Lazarsfeld-Straße 7a, 1110 Wien
 Tel. +43 660 9404646`;
 }
 
