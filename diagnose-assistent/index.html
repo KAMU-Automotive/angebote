@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KAMU Diagnose-Assistent</title>
-<meta name="claude:search" content="Diagnose-Assistent für die Kfz-Werkstatt: Fahrzeugdaten, Fehlercodes und Screenshots vom Diagnosetester eingeben und eine technische Analyse bekommen. Sie sagt, was die Fehler bedeuten, welche Live-Daten man auslesen soll, nennt mögliche Ursachen und einen Prüfplan und schreibt einen Kundentext. Ein schlichtes Werkstatt-Formular mit großen Tasten fürs Tablet.">
+<meta name="claude:search" content="Diagnose-Assistent für die Kfz-Werkstatt: Zulassungsschein abfotografieren, damit sich die Fahrzeugdaten selbst eintragen, dazu Fehlercodes und Screenshots vom Diagnosetester eingeben und eine technische Analyse bekommen. Sie sagt, was die Fehler bedeuten, welche Live-Daten man auslesen soll, nennt mögliche Ursachen und einen Prüfplan und schreibt einen Kundentext. Ein schlichtes Werkstatt-Formular mit großen Tasten fürs Tablet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +42,10 @@ button:disabled{opacity:.5;cursor:default}
 .thumb button{position:absolute;top:2px;right:2px;min-height:30px;width:30px;padding:0;border-radius:15px;font-size:15px;background:rgba(0,0,0,.65);color:#fff;border:0}
 .file{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600}
 .file input{display:none}
+.scan{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.file.big{background:var(--ink);color:var(--bg);border:0;min-height:58px;font-size:18px;padding:0 24px;flex:1 1 280px}
+.scan .hint{flex:1 1 100%}
+.filled{animation:fl 1.6s ease-out}@keyframes fl{0%{background:#f3c9bf}100%{background:var(--soft)}}
 .ans{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:clamp(14px,2.4vw,26px);margin-bottom:16px}
 .ans.q{border-left-color:var(--ink);background:var(--soft)}
 .ans h2{font-size:22px;line-height:1.15;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
@@ -66,6 +70,11 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <header><h1>Diagnose-Assistent</h1><small>KAMU KFZ Werkstatt · Fehler verstehen, Live-Daten gezielt lesen</small></header>
 
 <form id="f" class="panel" autocomplete="off">
+  <div class="scan">
+    <label class="file big" for="zs">Zulassungsschein fotografieren<input id="zs" type="file" accept="image/*" capture="environment"></label>
+    <label class="file" for="zs2">+ weiteres Foto (z. B. Tacho für km)<input id="zs2" type="file" accept="image/*" capture="environment"></label>
+    <p class="hint" id="zsSt" style="margin:0">Foto machen – die Felder unten füllen sich von selbst. Bitte kurz kontrollieren.</p>
+  </div>
   <div class="grid">
     <div><label for="marke">Marke</label><input id="marke" placeholder="z. B. BMW"></div>
     <div><label for="modell">Modell</label><input id="modell" placeholder="z. B. 335i E92"></div>
@@ -265,7 +274,7 @@ $('ff').addEventListener('submit',e=>{
 });
 $('reset').onclick=()=>{
   ['marke','modell','bj','motor','km','vin','codes','sym','done','fq'].forEach(id=>$(id).value='');
-  images=[];drawThumbs();msgs=[];caseId=null;render(false);$('st').textContent='';window.scrollTo(0,0);
+  images=[];zsImgs=[];$('zsSt').textContent='Foto machen – die Felder unten füllen sich von selbst. Bitte kurz kontrollieren.';drawThumbs();msgs=[];caseId=null;render(false);$('st').textContent='';window.scrollTo(0,0);
 };
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{kanal=b.dataset.k;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
@@ -301,6 +310,37 @@ function drawH(){
     caseId=x.id;msgs=x.msgs||[];Object.entries(x.form||{}).forEach(([k,v])=>{if($(k))$(k).value=v});images=[];drawThumbs();render(false);$('out').scrollIntoView({behavior:'smooth'})};box.append(b)});
 }
 drawH();
+const ZS=`Du liest Fahrzeugdaten aus Fotos. Bild 1 ist meist ein österreichischer oder deutscher Zulassungsschein (Zulassungsbescheinigung Teil I), weitere Bilder können z. B. den Tacho/Kilometerstand oder ein Typenschild zeigen.
+Felder im Zulassungsschein: B = Datum der Erstzulassung, D.1 = Marke, D.2 = Typ/Variante, D.3 = Handelsbezeichnung, E = Fahrzeug-Identifizierungsnummer (FIN), P.1 = Hubraum in cm³, P.2 = Nennleistung in kW, P.3 = Kraftstoff, ggf. Motorcode.
+Gib NUR JSON zurück, ohne Text davor oder danach:
+{"marke":"","modell":"","bj":"","motor":"","km":"","vin":"","unsicher":""}
+- modell: Handelsbezeichnung (D.3), dahinter Typ (D.2) in Klammern, wenn lesbar
+- bj: Erstzulassung als MM/JJJJ
+- motor: z. B. "2979 cm³, 225 kW, Benzin" (+ Motorcode, falls auf dem Dokument)
+- km: nur wenn ein Tacho/Kilometerstand zu sehen ist, sonst leer
+- vin: genau 17 Zeichen, so wie gedruckt; keine Buchstaben raten (I, O, Q kommen in FINs nicht vor)
+- unsicher: kurz, welche Felder schlecht lesbar waren, sonst leer
+Felder, die nicht sicher lesbar sind, leer lassen statt raten. Name, Adresse und Kennzeichen des Halters NICHT übernehmen.`;
+let zsImgs=[];
+async function scan(file){
+  const st=$('zsSt');
+  if(!sample){st.innerHTML='<span class="err">Auslesen hier nicht verfügbar – Seite direkt in Claude öffnen.</span>';return}
+  const b=await shrink(file);zsImgs.push(b);if(zsImgs.length>3)zsImgs.shift();
+  st.innerHTML='<span class="pulse">Lese Fahrzeugdaten …</span>';$('go').disabled=true;
+  try{
+    let lim={};try{lim=await sample.limits()}catch(e){}
+    if(!lim.images)throw{message:'Bilder werden hier nicht unterstützt'};
+    const r=await sample(ZS,{images:zsImgs,modelTier:'default',cache:false});
+    const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{message:'Keine Daten erkannt – Foto schärfer/heller nochmal'};
+    const d=JSON.parse(m[0]);let n=0;
+    ['marke','modell','bj','motor','km','vin'].forEach(k=>{const v=String(d[k]||'').trim();if(v){$(k).value=v;$(k).classList.remove('filled');void $(k).offsetWidth;$(k).classList.add('filled');n++}});
+    st.textContent=(n?`${n} Felder übernommen – bitte kurz kontrollieren.`:'Nichts lesbar – bitte nochmal fotografieren.')+(d.unsicher?' Unsicher: '+d.unsicher:'');
+    if(!$('km').value)st.textContent+=' Kilometerstand fehlt: Tacho fotografieren oder eintippen.';
+  }catch(e){st.innerHTML='<span class="err">'+esc(e&&e.code==='rate_limited'?'Zu viele Anfragen – kurz warten.':(e&&e.message)||'Fehler beim Auslesen')+'</span>'}
+  finally{$('go').disabled=false}
+}
+$('zs').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){zsImgs=[];scan(f)}});
+$('zs2').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)});
 (window.claude?claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)$('st').innerHTML='<span class="err">Analyse hier nicht verfügbar – Seite direkt in Claude öffnen.</span>'}).catch(()=>{});
 }
 </script>
