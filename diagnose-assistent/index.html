@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KAMU Diagnose-Assistent</title>
-<meta name="claude:search" content="Diagnose-Assistent für die Kfz-Werkstatt: Zulassungsschein abfotografieren, damit sich die Fahrzeugdaten selbst eintragen, dazu Fehlercodes und Screenshots vom Diagnosetester eingeben und eine technische Analyse bekommen. Sie sagt, was die Fehler bedeuten, welche Live-Daten man auslesen soll, nennt mögliche Ursachen und einen Prüfplan und schreibt einen Kundentext. Ein schlichtes Werkstatt-Formular mit großen Tasten fürs Tablet.">
+<meta name="claude:search" content="Diagnose-Assistent für die Kfz-Werkstatt: Zulassungsschein abfotografieren, damit sich die Fahrzeugdaten selbst eintragen, dazu Fehlercodes und Screenshots vom Diagnosetester eingeben und eine technische Analyse bekommen. Sie sagt, was die Fehler bedeuten, welche Live-Daten man auslesen soll, nennt mögliche Ursachen und einen Prüfplan und schreibt einen Kundentext. Felder lassen sich per Spracheingabe füllen. Ein schlichtes Werkstatt-Formular mit großen Tasten fürs Tablet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,10 @@ button:disabled{opacity:.5;cursor:default}
 .err{color:var(--acc2);font-weight:600}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .hist button{width:100%;text-align:left;margin-top:6px;font-weight:400}
+.mic{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin-top:8px;border-radius:22px}
+.mic svg{width:18px;height:18px;flex:none}
+.mic.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.part{font-size:15px;color:var(--mute);font-style:italic;margin:6px 0 0}
 .hide{display:none!important}
 .note{font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.45}}}
@@ -87,6 +91,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="field">
     <label for="codes">Fehlercodes / Launch-Report</label>
     <textarea id="codes" placeholder="Codes mit Text und Status eintragen – oder den ganzen Launch-Report einfügen.&#10;z. B. 30FF DME: Abgasturbolader, Ladedruck zu niedrig (sporadisch)"></textarea>
+    <button type="button" class="mic hide" data-for="codes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><p class="part" id="part-codes"></p>
     <p class="hint">Tipp: Report-Link am Tester im Browser öffnen, Steuergeräte aufklappen, alles markieren → kopieren → hier einfügen. Oder unten Screenshots hochladen.</p>
   </div>
 
@@ -102,10 +107,12 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="field">
     <label for="sym">Symptome</label>
     <textarea id="sym" style="min-height:80px" placeholder="Was merkt der Kunde? Wann – kalt/warm, Leerlauf/Last, ständig/sporadisch? Leuchte an?"></textarea>
+    <button type="button" class="mic hide" data-for="sym" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><p class="part" id="part-sym"></p>
   </div>
   <div class="field">
     <label for="done">Schon geprüft / getauscht</label>
     <textarea id="done" style="min-height:70px" placeholder="z. B. Batterie neu, Zündkerzen getauscht, Fehler schon mal gelöscht …"></textarea>
+    <button type="button" class="mic hide" data-for="done" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><p class="part" id="part-done"></p>
   </div>
 
   <div class="field">
@@ -129,6 +136,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <form id="ff" class="panel hide" autocomplete="off">
   <label for="fq">Nachfrage oder gemessene Live-Daten</label>
   <textarea id="fq" style="min-height:90px" placeholder="z. B. Ladedruck Soll 0,8 bar / Ist 0,35 bar bei Volllast 3000/min, Wastegate-Tastverhältnis 85 %"></textarea>
+    <button type="button" class="mic hide" data-for="fq" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><p class="part" id="part-fq"></p>
   <div class="row" style="margin-top:12px"><button class="main" id="go2" type="submit">Weiter analysieren</button></div>
   <p class="status" id="st2"></p>
 </form>
@@ -341,6 +349,22 @@ async function scan(file){
 }
 $('zs').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){zsImgs=[];scan(f)}});
 $('zs2').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)});
+let dict=null,micFor=null;
+const micBtns=[...document.querySelectorAll('.mic')];
+function micUi(on){micBtns.forEach(b=>{const a=on&&b.dataset.for===micFor;b.classList.toggle('on',a);b.setAttribute('aria-pressed',a);b.querySelector('span').textContent=a?'Stopp':'Sprechen'})}
+micBtns.forEach(b=>b.addEventListener('click',()=>{
+  if(!dict)return;
+  if(micFor===b.dataset.for){dict.stop().catch(()=>{});return}
+  if(micFor){dict.stop().catch(()=>{})}
+  micFor=b.dataset.for;micUi(true);
+  dict.start().catch(e=>{const p=$('part-'+b.dataset.for);p.textContent=e&&e.code==='not_granted'?'Mikrofon nicht erlaubt – bitte tippen.':'Mikrofon konnte nicht starten – nochmal tippen.';if(e&&e.code==='not_granted')micBtns.forEach(x=>x.classList.add('hide'));micFor=null;micUi(false)});
+}));
+(window.claude?claude.use('dictation'):Promise.resolve(null)).then(d=>{
+  if(!d)return;dict=d;micBtns.forEach(b=>b.classList.remove('hide'));
+  d.onPartial(({text})=>{if(micFor)$('part-'+micFor).textContent=text});
+  d.onFinal(({text})=>{if(!micFor||!text)return;const f=$(micFor);f.value=(f.value.trim()?f.value.replace(/\s+$/,'')+' ':'')+text.trim();$('part-'+micFor).textContent=''});
+  d.onState(({state})=>{if(state!=='listening'){if(micFor)$('part-'+micFor).textContent='';micFor=null;micUi(false)}});
+}).catch(()=>{});
 (window.claude?claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)$('st').innerHTML='<span class="err">Analyse hier nicht verfügbar – Seite direkt in Claude öffnen.</span>'}).catch(()=>{});
 }
 </script>
